@@ -69,6 +69,38 @@ export const eventTargetIsFormElement = (event: Event): boolean => {
   return ["INPUT", "TEXTAREA", "SELECT"].includes((event.target as HTMLElement)?.tagName)
 }
 
+const EDITABLE_KEYBOARD_TAGS = ["INPUT", "TEXTAREA", "SELECT"]
+
+// True when Backspace should edit text. Annotation text uses a contenteditable
+// CKEditor surface, which is not an input, textarea, or select.
+export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false
+  }
+
+  if (EDITABLE_KEYBOARD_TAGS.includes(target.tagName)) {
+    return true
+  }
+
+  if (target.isContentEditable) {
+    return true
+  }
+
+  // Descendants of a contenteditable host (CKEditor's annotation text) are editable
+  // even when isContentEditable is not reported on the child.
+  if (target.closest("[contenteditable]:not([contenteditable='false'])")) {
+    return true
+  }
+
+  return target.classList.contains("editor-open")
+}
+
+export function preventBackspaceNavigation(event: KeyboardEvent): void {
+  if (event.key === "Backspace" && !isEditableKeyboardTarget(event.target)) {
+    event.preventDefault()
+  }
+}
+
 export function useSaveMap() {
   const dispatch = useDispatch()
   const [confirmOpen, setConfirmOpen] = useState(false)
