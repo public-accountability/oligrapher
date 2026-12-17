@@ -16,6 +16,7 @@ import CondensedAnnotations from "./CondensedAnnotations"
 import theme from "../util/theme"
 import SvgRefContext from "../util/SvgRefContext"
 import LockManager from "./LockManager"
+import { preventBackspaceNavigation } from "../util/helpers"
 
 import {
   showAnnotationsSelector,
@@ -84,17 +85,11 @@ export function Root(props: { cable?: any }) {
     }
   })
 
-  // prevent backspace form navigating away from page in firefox and possibly other browsers
+  // prevent backspace from navigating away from the page in firefox and possibly other browsers.
+  // Content-editable annotation text must still receive Backspace.
   useEffect(() => {
-    window.addEventListener("keydown", event => {
-      if (event.key === "Backspace") {
-        if (!["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) {
-          if (!event.target.classList.contains("editor-open")) {
-            event.preventDefault()
-          }
-        }
-      }
-    })
+    window.addEventListener("keydown", preventBackspaceNavigation)
+    return () => window.removeEventListener("keydown", preventBackspaceNavigation)
   }, [])
 
   // Reset view once after page is loaded
